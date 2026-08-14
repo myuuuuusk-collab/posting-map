@@ -1,161 +1,61 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>ポスティングMAP Ver.1.1</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>ポスティングMAP Ver.1.3</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    * { box-sizing:border-box; }
-    body { margin:0;background:#f4f4f5;color:#111827; }
-    #map { height:58vh;min-height:390px;width:100%; }
-    .panel { padding:14px;max-width:760px;margin:0 auto; }
-    .status,.card {
-      background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;
-      box-shadow:0 2px 10px rgba(0,0,0,.06);font-size:14px;line-height:1.5;
-    }
-    .stats { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px; }
-    .stat { background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.05); }
-    .stat b { display:block;font-size:18px;margin-top:3px; }
-    .buttons { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
-    button { border:0;border-radius:14px;padding:14px 12px;font-size:16px;font-weight:700;cursor:pointer; }
-    #startBtn { background:#111827;color:#fff; }
-    #stopBtn { background:#e5e7eb;color:#111827; }
-    #locateBtn,#historyBtn { background:#fff;color:#111827;border:1px solid #d1d5db; }
-    button:disabled { opacity:.45;cursor:not-allowed; }
-    .trip { background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.05); }
-    .trip small { color:#6b7280;display:block;margin-top:3px; }
-    .trip button { padding:8px 10px;font-size:13px;background:#fee2e2;color:#991b1b; }
-    .note { font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5; }
-    .warn { color:#92400e; }
+    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}
+    body{margin:0;background:#f4f4f5;color:#111827}#map{height:56vh;min-height:370px;width:100%}
+    .panel{padding:14px;max-width:760px;margin:0 auto}.status,.card{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 10px #0000000f;font-size:14px;line-height:1.5}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.stat{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 2px 10px #0000000d}.stat b{display:block;font-size:18px;margin-top:3px}
+    .buttons,.data-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.buttons{margin-bottom:10px}button,select,.file-label{border:0;border-radius:14px;padding:14px 12px;font-size:16px;font-weight:700;cursor:pointer;text-align:center}
+    #startBtn{background:#111827;color:#fff}#stopBtn{background:#e5e7eb;color:#111827}#locateBtn,#historyBtn,.data-buttons button,.file-label{background:#fff;color:#111827;border:1px solid #d1d5db}button:disabled{opacity:.45;cursor:not-allowed}
+    .filter{display:flex;align-items:center;justify-content:space-between;gap:10px}.filter label{font-weight:700}.switch{position:relative;width:54px;height:32px;flex:none}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#9ca3af;border-radius:999px;transition:.2s}.slider:before{content:"";position:absolute;width:26px;height:26px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px #0003}.switch input:checked+.slider{background:#dc2626}.switch input:checked+.slider:before{transform:translateX(22px)}
+    .trip{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:0 2px 10px #0000000d}.trip small{color:#6b7280;display:block;margin-top:3px}.trip button{padding:8px 10px;font-size:13px;background:#fee2e2;color:#991b1b}
+    .danger{color:#991b1b!important;border-color:#fecaca!important}.note{font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5}.warn{color:#92400e}input[type=file]{display:none}
   </style>
 </head>
 <body>
 <div id="map"></div>
 <div class="panel">
   <div class="status" id="status">「現在地」を押してGPSを確認してください。</div>
-  <div class="stats">
-    <div class="stat">時間<b id="timeStat">00:00</b></div>
-    <div class="stat">距離<b id="distStat">0.00 km</b></div>
-    <div class="stat">GPS点<b id="pointStat">0</b></div>
-  </div>
-  <div class="buttons">
-    <button id="startBtn">配布開始</button>
-    <button id="stopBtn" disabled>配布終了</button>
-    <button id="locateBtn">現在地</button>
-    <button id="historyBtn">履歴を表示</button>
-  </div>
+  <div class="stats"><div class="stat">時間<b id="timeStat">00:00</b></div><div class="stat">距離<b id="distStat">0.00 km</b></div><div class="stat">GPS点<b id="pointStat">0</b></div></div>
+  <div class="buttons"><button id="startBtn">配布開始</button><button id="stopBtn" disabled>配布終了</button><button id="locateBtn">現在地</button><button id="historyBtn">履歴を表示</button></div>
+  <div class="card filter"><div><b>直近1ヶ月の歩行履歴</b><div class="note" style="margin-top:2px">赤線を地図に表示します</div></div><label class="switch" aria-label="直近1ヶ月の歩行履歴を表示"><input id="historyToggle" type="checkbox" checked><span class="slider"></span></label></div>
   <div id="diagnostic" class="card">GPS診断：未取得</div>
+  <div class="card"><b>データ管理</b><div class="data-buttons" style="margin-top:10px"><button id="exportBtn">バックアップ保存</button><label class="file-label" for="importFile">バックアップ復元</label><input id="importFile" type="file" accept="application/json,.json"><button id="resetBtn" class="danger">全履歴を削除</button></div><div class="note">表示期間を変えても履歴は削除されません。バックアップは定期的に保存してください。</div></div>
   <div id="history"></div>
-  <div class="note">
-    Ver.1.1：GPSが十分取れなかった場合でも、日時・時間・枚数は履歴に保存します。
-    ルート線はGPS点が2個以上あると表示されます。
-  </div>
+  <div class="note">Ver.1.3：直近1ヶ月の歩行履歴を赤線で表示し、スイッチで表示・非表示を切り替えられます。履歴データは削除するまで保持されます。</div>
 </div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const STORAGE_KEY="postingMapTripsV11";
-const map=L.map("map").setView([34.6851,135.8048],14);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
-
-let watchId=null,currentPoints=[],currentLine=L.polyline([],{weight:6,opacity:.95}).addTo(map);
-let currentMarker=null,startTime=null,timerId=null,totalMeters=0,lastAccuracy=null,lastError=null;
-let historyLayers=[];
-
-const el=id=>document.getElementById(id);
-const statusEl=el("status"),startBtn=el("startBtn"),stopBtn=el("stopBtn");
-
-function getTrips(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return[]}}
+const STORAGE_KEY="postingMapTripsV11",BACKUP_VERSION=1;
+const map=L.map("map").setView([34.6851,135.8048],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+let watchId=null,currentPoints=[],currentLine=L.polyline([],{weight:6,opacity:.95}).addTo(map),currentMarker=null,startTime=null,timerId=null,totalMeters=0,lastAccuracy=null,lastError=null,historyLayers=[];
+const el=id=>document.getElementById(id),statusEl=el("status"),startBtn=el("startBtn"),stopBtn=el("stopBtn");
+function getTrips(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function saveTrips(t){localStorage.setItem(STORAGE_KEY,JSON.stringify(t))}
-function haversine(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-a.lat),dLon=toRad(b.lng-a.lng),lat1=toRad(a.lat),lat2=toRad(b.lat);const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function formatTime(sec){const m=Math.floor(sec/60),s=sec%60;return`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
+function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLon=r(b.lng-a.lng),h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function formatTime(sec){const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
 function updateStats(){const sec=startTime?Math.floor((Date.now()-startTime)/1000):0;el("timeStat").textContent=formatTime(sec);el("distStat").textContent=(totalMeters/1000).toFixed(2)+" km";el("pointStat").textContent=currentPoints.length}
 function updateDiagnostic(){el("diagnostic").innerHTML=`GPS診断：点数 <b>${currentPoints.length}</b> ／ 最終精度 <b>${lastAccuracy?Math.round(lastAccuracy)+"m":"未取得"}</b>${lastError?`<br><span class="warn">エラー：${lastError}</span>`:""}`}
-
-function onPosition(pos){
-  const p={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,t:Date.now()};
-  lastAccuracy=p.accuracy;lastError=null;updateDiagnostic();
-  if(currentMarker)currentMarker.setLatLng([p.lat,p.lng]); else currentMarker=L.circleMarker([p.lat,p.lng],{radius:7,weight:3}).addTo(map);
-  map.panTo([p.lat,p.lng]);
-
-  if(!startTime){statusEl.textContent=`現在地取得済み（精度 約${Math.round(p.accuracy)}m）`;return}
-
-  // Ver.1.1: 最初の1点は精度にかかわらず保存。以降も200m以内なら採用。
-  if(currentPoints.length===0){
-    currentPoints.push(p);
-  }else{
-    if(p.accuracy>200){statusEl.textContent=`配布中・GPS精度が低め（約${Math.round(p.accuracy)}m）`;return}
-    const prev=currentPoints[currentPoints.length-1],d=haversine(prev,p);
-    if(d<0.8)return;
-    if(d>200)return;
-    totalMeters+=d;
-    currentPoints.push(p);
-  }
-  currentLine.setLatLngs(currentPoints.map(x=>[x.lat,x.lng]));
-  statusEl.textContent=`配布中・GPS精度 約${Math.round(p.accuracy)}m`;
-  updateStats();updateDiagnostic();
-}
+function onPosition(pos){const p={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,t:Date.now()};lastAccuracy=p.accuracy;lastError=null;updateDiagnostic();if(currentMarker)currentMarker.setLatLng([p.lat,p.lng]);else currentMarker=L.circleMarker([p.lat,p.lng],{radius:7,weight:3}).addTo(map);map.panTo([p.lat,p.lng]);if(!startTime){statusEl.textContent=`現在地取得済み（精度 約${Math.round(p.accuracy)}m）`;return}if(!currentPoints.length)currentPoints.push(p);else{if(p.accuracy>200){statusEl.textContent=`配布中・GPS精度が低め（約${Math.round(p.accuracy)}m）`;return}const prev=currentPoints.at(-1),d=haversine(prev,p);if(d<.8||d>200)return;totalMeters+=d;currentPoints.push(p)}currentLine.setLatLngs(currentPoints.map(x=>[x.lat,x.lng]));statusEl.textContent=`配布中・GPS精度 約${Math.round(p.accuracy)}m`;updateStats();updateDiagnostic()}
 function onPositionError(err){lastError=err.message;statusEl.textContent="位置情報を取得できません: "+err.message;updateDiagnostic()}
-
-function startWatch(){
-  if(!navigator.geolocation){statusEl.textContent="この端末は位置情報取得に対応していません。";return false}
-  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(onPosition,onPositionError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
-  return true;
-}
-
-startBtn.addEventListener("click",()=>{
-  currentPoints=[];currentLine.setLatLngs([]);totalMeters=0;lastError=null;lastAccuracy=null;
-  startTime=Date.now();startBtn.disabled=true;stopBtn.disabled=false;
-  timerId=setInterval(updateStats,1000);updateStats();updateDiagnostic();
-  statusEl.textContent="位置情報を取得しています…";
-  startWatch();
-});
-
-stopBtn.addEventListener("click",()=>{
-  if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;
-  clearInterval(timerId);timerId=null;
-  const elapsedSec=Math.max(1,Math.floor((Date.now()-startTime)/1000));
-  const sheetsRaw=prompt("今日配ったチラシ枚数を入力してください","250");
-  const sheets=sheetsRaw===null?null:Math.max(0,parseInt(sheetsRaw||"0",10));
-
-  const trips=getTrips();
-  const trip={
-    id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),
-    createdAt:new Date().toISOString(),elapsedSec,distanceMeters:Math.round(totalMeters),
-    sheets,points:currentPoints,gpsAccuracy:lastAccuracy
-  };
-  trips.unshift(trip);
-  try{
-    saveTrips(trips);
-    if(currentPoints.length>=2) statusEl.textContent=`保存しました：${(totalMeters/1000).toFixed(2)}km・${sheets??0}枚`;
-    else statusEl.textContent=`履歴を保存しました（${sheets??0}枚）。GPS点が${currentPoints.length}個のためルート線はありません。`;
-  }catch(e){
-    statusEl.textContent="保存に失敗しました："+e.message;
-  }
-  startTime=null;startBtn.disabled=false;stopBtn.disabled=true;updateStats();updateDiagnostic();showHistory();
-});
-
+function startWatch(){if(!navigator.geolocation){statusEl.textContent="この端末は位置情報取得に対応していません。";return false}if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=navigator.geolocation.watchPosition(onPosition,onPositionError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});return true}
+startBtn.addEventListener("click",()=>{currentPoints=[];currentLine.setLatLngs([]);totalMeters=0;lastError=null;lastAccuracy=null;startTime=Date.now();startBtn.disabled=true;stopBtn.disabled=false;timerId=setInterval(updateStats,1000);updateStats();updateDiagnostic();statusEl.textContent="位置情報を取得しています…";startWatch()});
+stopBtn.addEventListener("click",()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(timerId);timerId=null;const elapsedSec=Math.max(1,Math.floor((Date.now()-startTime)/1000)),raw=prompt("今日配ったチラシ枚数を入力してください","250");if(raw===null){statusEl.textContent="終了を取り消し、配布記録を継続します。";startBtn.disabled=true;stopBtn.disabled=false;startWatch();timerId=setInterval(updateStats,1000);return}const parsed=parseInt(raw||"0",10),sheets=Number.isFinite(parsed)?Math.max(0,parsed):0,trips=getTrips();trips.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),createdAt:new Date().toISOString(),elapsedSec,distanceMeters:Math.round(totalMeters),sheets,points:currentPoints,gpsAccuracy:lastAccuracy});try{saveTrips(trips);statusEl.textContent=currentPoints.length>=2?`保存しました：${(totalMeters/1000).toFixed(2)}km・${sheets}枚`:`履歴を保存しました（${sheets}枚）。GPS点が${currentPoints.length}個のためルート線はありません。`}catch(e){statusEl.textContent="保存に失敗しました："+e.message}startTime=null;startBtn.disabled=false;stopBtn.disabled=true;updateStats();updateDiagnostic();showHistory()});
 el("locateBtn").addEventListener("click",()=>{statusEl.textContent="現在地を取得しています…";startWatch();setTimeout(()=>{if(!startTime&&watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}},15000)});
-
 function clearHistoryLayers(){historyLayers.forEach(l=>map.removeLayer(l));historyLayers=[]}
-function showHistory(){
-  clearHistoryLayers();const trips=getTrips();
-  trips.forEach(t=>{if(!t.points||t.points.length<2)return;const age=(Date.now()-new Date(t.createdAt))/86400000,opacity=age<=7?.85:age<=30?.55:.25;const layer=L.polyline(t.points.map(p=>[p.lat,p.lng]),{weight:7,opacity}).addTo(map);layer.bindPopup(`${new Date(t.createdAt).toLocaleDateString("ja-JP")}<br>${(t.distanceMeters/1000).toFixed(2)}km<br>${t.sheets??0}枚`);historyLayers.push(layer)});
-  const h=el("history");
-  if(!trips.length){h.innerHTML="<h3>配布履歴</h3><div class='card'>まだ記録がありません。</div>";return}
-  h.innerHTML="<h3>配布履歴</h3>"+trips.slice(0,30).map(t=>{
-    const date=new Date(t.createdAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-    const gps=t.points?.length||0;
-    return `<div class="trip"><div><b>${date}　${t.sheets??0}枚</b><small>${(t.distanceMeters/1000).toFixed(2)}km・${formatTime(t.elapsedSec)}・GPS ${gps}点${gps<2?"（ルートなし）":""}</small></div><button onclick="deleteTrip('${t.id}')">削除</button></div>`
-  }).join("");
-}
-window.deleteTrip=function(id){if(!confirm("この配布記録を削除しますか？"))return;saveTrips(getTrips().filter(t=>t.id!==id));showHistory()}
-el("historyBtn").addEventListener("click",showHistory);
+function showHistory(){clearHistoryLayers();const trips=getTrips(),showRoutes=el("historyToggle").checked;if(showRoutes)trips.forEach(t=>{if(!t.points||t.points.length<2)return;const age=Math.max(0,(Date.now()-new Date(t.createdAt).getTime())/86400000);if(age>30)return;const layer=L.polyline(t.points.map(p=>[p.lat,p.lng]),{weight:7,opacity:.8,color:"#dc2626"}).addTo(map);layer.bindPopup(`${new Date(t.createdAt).toLocaleDateString("ja-JP")}<br>${(Number(t.distanceMeters||0)/1000).toFixed(2)}km<br>${t.sheets??0}枚`);historyLayers.push(layer)});const h=el("history");if(!trips.length){h.innerHTML="<h3>配布履歴</h3><div class='card'>まだ記録がありません。</div>";return}h.innerHTML="<h3>配布履歴（"+trips.length+"件）</h3>"+trips.map(t=>{const date=new Date(t.createdAt).toLocaleString("ja-JP",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}),gps=t.points?.length||0;return `<div class="trip"><div><b>${date}　${t.sheets??0}枚</b><small>${(Number(t.distanceMeters||0)/1000).toFixed(2)}km・${formatTime(Number(t.elapsedSec||0))}・GPS ${gps}点${gps<2?"（ルートなし）":""}</small></div><button onclick="deleteTrip('${t.id}')">削除</button></div>`}).join("")}
+window.deleteTrip=id=>{if(!confirm("この配布記録を削除しますか？この操作は取り消せません。"))return;saveTrips(getTrips().filter(t=>t.id!==id));showHistory()};
+el("historyBtn").addEventListener("click",showHistory);el("historyToggle").addEventListener("change",showHistory);
+el("exportBtn").addEventListener("click",()=>{const payload={app:"posting-map",backupVersion:BACKUP_VERSION,exportedAt:new Date().toISOString(),trips:getTrips()},blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`posting-map-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);statusEl.textContent=`バックアップを保存しました（${payload.trips.length}件）。`});
+el("importFile").addEventListener("change",async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;try{const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.trips;if(!Array.isArray(incoming)||incoming.some(t=>!t||typeof t!=="object"||!t.createdAt||!Array.isArray(t.points)))throw new Error("ポスティングMAPのバックアップ形式ではありません");const current=getTrips();if(!confirm(`バックアップ ${incoming.length}件を復元します。\n現在の${current.length}件と統合し、同じIDの記録は重複させません。よろしいですか？`))return;const byId=new Map(current.map(t=>[t.id,t]));incoming.forEach(t=>byId.set(t.id||`${t.createdAt}-${Math.random()}`,t));const merged=[...byId.values()].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));saveTrips(merged);showHistory();statusEl.textContent=`バックアップを復元しました（合計${merged.length}件）。`}catch(err){alert("復元できませんでした："+err.message)}});
+el("resetBtn").addEventListener("click",()=>{const n=getTrips().length;if(!n){statusEl.textContent="削除する履歴はありません。";return}if(!confirm(`全${n}件の履歴を削除します。\n先にバックアップ保存することをおすすめします。`))return;if(!confirm("本当に全履歴を削除しますか？この操作は取り消せません。"))return;localStorage.removeItem(STORAGE_KEY);showHistory();statusEl.textContent="全履歴を削除しました。"});
 showHistory();
 </script>
 </body>
